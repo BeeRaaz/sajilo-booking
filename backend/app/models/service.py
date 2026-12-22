@@ -2,7 +2,15 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, func
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -10,6 +18,10 @@ from app.db import Base
 
 class Service(Base):
     __tablename__ = "services"
+    __table_args__ = (
+        CheckConstraint("duration > 0", name="ck_services_duration_positive"),
+        CheckConstraint("price >= 0", name="ck_services_price_non_negative"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         primary_key=True,

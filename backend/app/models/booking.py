@@ -1,8 +1,8 @@
 import enum
 import uuid
-from datetime import datetime, time
+from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Time, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -17,6 +17,9 @@ class BookingStatus(enum.Enum):
 
 class Booking(Base):
     __tablename__ = "bookings"
+    __table_args__ = (
+        CheckConstraint("ends_at > starts_at", name="ck_bookings_ends_after_starts"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         primary_key=True,
@@ -46,12 +49,14 @@ class Booking(Base):
         String,
         nullable=False,
     )
-    start_time: Mapped[time] = mapped_column(
-        Time,
+    # Full timestamps in UTC (timezone-aware), so a booking is tied to a real
+    # date and can cross midnight.
+    starts_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
         nullable=False,
     )
-    end_time: Mapped[time] = mapped_column(
-        Time,
+    ends_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
         nullable=False,
     )
     status: Mapped[BookingStatus] = mapped_column(
