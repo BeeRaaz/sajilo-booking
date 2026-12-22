@@ -31,6 +31,13 @@ class Business(Base):
         unique=True,
         nullable=False,
     )
+    # IANA time zone name (e.g. "Asia/Kathmandu"). Opening hours are local times,
+    # so slot calculation needs it to turn them into real moments.
+    timezone: Mapped[str] = mapped_column(
+        String,
+        nullable=False,
+        server_default="UTC",
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
