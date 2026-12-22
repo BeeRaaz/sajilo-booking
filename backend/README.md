@@ -64,6 +64,16 @@ uv run alembic downgrade -1                                       # undo the las
 
 Always open the generated file in `alembic/versions/` and check it before applying it.
 
+## Maintenance
+
+Expired refresh tokens pile up in the database. Delete them with:
+
+```bash
+uv run python -m app.tasks.purge_refresh_tokens
+```
+
+Run it by hand, or from a scheduled job (cron or your host's scheduler) once the app is deployed. Revoked tokens that have not expired yet are kept on purpose, because they are used to detect a stolen token being replayed.
+
 ## Linting and formatting
 
 ```bash

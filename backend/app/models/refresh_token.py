@@ -19,6 +19,7 @@ class RefreshToken(Base):
             "users.id",
             ondelete="CASCADE",
         ),
+        index=True,
         nullable=False,
     )
     jti: Mapped[str] = mapped_column(

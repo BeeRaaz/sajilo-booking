@@ -99,3 +99,11 @@ async def logout(
 @auth_router.get("/me", response_model=UserRead, status_code=status.HTTP_200_OK)
 async def read_current_user(current_user: CurrentUser) -> User:
     return current_user
+
+
+@auth_router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT)
+async def logout_all(
+    current_user: CurrentUser,
+    service: Annotated[AuthService, Depends(get_auth_service)],
+) -> None:
+    await service.logout_all_sessions(user_id=current_user.id)
