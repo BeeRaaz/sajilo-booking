@@ -1,11 +1,17 @@
+import datetime
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.core.exceptions import BusinessNotFoundError
-from app.deps import get_business_service, get_catalog_service
-from app.schemas import PublicBusinessRead
-from app.services import BusinessService, CatalogService
+from app.core.exceptions import (
+    BusinessNotFoundError,
+    InvalidSlotDateError,
+    ServiceNotFoundError,
+)
+from app.deps import get_business_service, get_catalog_service, get_slot_service
+from app.schemas import PublicBusinessRead, SlotRead, SlotsRead
+from app.services import BusinessService, CatalogService, SlotService
 
 # No authentication here: this is what clients see before booking.
 public_router = APIRouter(
@@ -37,4 +43,50 @@ async def get_public_business(
             "services": services,
         },
         from_attributes=True,
+    )
+
+
+@public_router.get("/businesses/{slug}/slots", response_model=SlotsRead)
+async def get_free_slots(
+    slug: str,
+    service_id: uuid.UUID,
+    date: datetime.date,
+    businesses: Annotated[BusinessService, Depends(get_business_service)],
+    catalog: Annotated[CatalogService, Depends(get_catalog_service)],
+    slots: Annotated[SlotService, Depends(get_slot_service)],
+) -> SlotsRead:
+    """Free start times for a service on a date (YYYY-MM-DD, business-local)."""
+    try:
+        business = await businesses.get_public_business(slug)
+    except BusinessNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Business not found"
+        ) from None
+
+    try:
+        service = await catalog.get_service(service_id, business.id)
+    except ServiceNotFoundError:
+        service = None
+
+    # A hidden (inactive) service looks exactly like one that does not exist.
+    if service is None or not service.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Service not found"
+        )
+
+    try:
+        starts = await slots.get_free_slots(business, service, date)
+    except InvalidSlotDateError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(e)
+        ) from None
+
+    length = datetime.timedelta(minutes=service.duration)
+
+    return SlotsRead(
+        date=date,
+        timezone=business.timezone,
+        service_id=service.id,
+        duration=service.duration,
+        slots=[SlotRead(starts_at=s, ends_at=s + length) for s in starts],
     )
