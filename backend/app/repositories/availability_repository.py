@@ -41,6 +41,20 @@ class AvailabilityRepository:
 
         return list(result.scalars())
 
+    async def list_for_day(
+        self, business_id: uuid.UUID, day_of_week: WeekDays
+    ) -> list[BusinessAvailability]:
+        result = await self.session.execute(
+            select(BusinessAvailability)
+            .where(
+                BusinessAvailability.business_id == business_id,
+                BusinessAvailability.day_of_week == day_of_week,
+            )
+            .order_by(BusinessAvailability.start_time)
+        )
+
+        return list(result.scalars())
+
     async def create(
         self,
         business_id: uuid.UUID,

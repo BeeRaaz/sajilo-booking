@@ -8,6 +8,7 @@ from .service import (
     ServiceRead,
     ServiceUpdate,
 )
+from .slots import SlotRead, SlotsRead
 
 __all__ = [
     "AvailabilityCreate",
@@ -20,6 +21,8 @@ __all__ = [
     "ServiceCreate",
     "ServiceRead",
     "ServiceUpdate",
+    "SlotRead",
+    "SlotsRead",
     "RefreshTokenRequest",
     "TokenResponse",
     "UserCreate",

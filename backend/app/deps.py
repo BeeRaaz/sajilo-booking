@@ -13,6 +13,7 @@ from app.db import get_session
 from app.models import Business, Service, User
 from app.repositories import (
     AvailabilityRepository,
+    BookingRepository,
     BusinessRepository,
     RefreshTokenRepository,
     ServiceRepository,
@@ -23,6 +24,7 @@ from app.services import (
     AvailabilityService,
     BusinessService,
     CatalogService,
+    SlotService,
 )
 
 # auto_error=False so a missing header is reported by us as a 401 (below),
@@ -170,3 +172,16 @@ def get_availability_service(
     ],
 ):
     return AvailabilityService(availability_repository)
+
+
+def get_booking_repository(session: Annotated[AsyncSession, Depends(get_session)]):
+    return BookingRepository(session)
+
+
+def get_slot_service(
+    availability_repository: Annotated[
+        AvailabilityRepository, Depends(get_availability_repository)
+    ],
+    booking_repository: Annotated[BookingRepository, Depends(get_booking_repository)],
+):
+    return SlotService(availability_repository, booking_repository)

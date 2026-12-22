@@ -27,3 +27,7 @@ class AvailabilityNotFoundError(Exception):
 
 class AvailabilityOverlapError(Exception):
     """The new window overlaps an existing one on the same weekday."""
+
+
+class InvalidSlotDateError(Exception):
+    """The requested date is in the past or too far ahead to book."""
