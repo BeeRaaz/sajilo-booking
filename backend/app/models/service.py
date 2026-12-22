@@ -3,6 +3,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -11,6 +12,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     func,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -54,6 +56,12 @@ class Service(Base):
     price: Mapped[Decimal] = mapped_column(
         Numeric(10, 2),
         nullable=False,
+    )
+    # Inactive services are hidden from clients but keep their booking history.
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default=true(),
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

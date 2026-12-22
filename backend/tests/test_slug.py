@@ -1,6 +1,12 @@
 import pytest
 
-from app.core.slug import FALLBACK_SLUG, SLUG_MAX_LENGTH, slugify, with_suffix
+from app.core.slug import (
+    FALLBACK_SLUG,
+    SLUG_MAX_LENGTH,
+    random_suffix,
+    slugify,
+    with_suffix,
+)
 
 
 @pytest.mark.parametrize(
@@ -45,3 +51,16 @@ def test_with_suffix_stays_within_the_maximum_length():
     assert len(with_suffix(long_slug, 2)) <= SLUG_MAX_LENGTH
     assert with_suffix(long_slug, 2).endswith("-2")
     assert len(with_suffix(long_slug, 123)) <= SLUG_MAX_LENGTH
+
+
+def test_with_suffix_accepts_a_text_suffix():
+    assert with_suffix("salon", "a3f9c1") == "salon-a3f9c1"
+    long_slug = "a" * SLUG_MAX_LENGTH
+    assert len(with_suffix(long_slug, "a3f9c1")) <= SLUG_MAX_LENGTH
+
+
+def test_random_suffix_is_short_and_varies():
+    suffixes = {random_suffix() for _ in range(50)}
+
+    assert len(suffixes) > 40
+    assert all(len(s) == 6 and s.isalnum() for s in suffixes)

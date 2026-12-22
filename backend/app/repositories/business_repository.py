@@ -25,6 +25,13 @@ class BusinessRepository:
 
         return result.scalar_one_or_none()
 
+    async def get_by_slug(self, slug: str) -> Business | None:
+        result = await self.session.execute(
+            select(Business).where(Business.slug == slug, Business.deleted_at.is_(None))
+        )
+
+        return result.scalar_one_or_none()
+
     async def list_for_owner(self, owner_id: uuid.UUID) -> list[Business]:
         result = await self.session.execute(
             select(Business)

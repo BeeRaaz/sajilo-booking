@@ -121,6 +121,19 @@ async def test_same_name_gets_numbered_slugs(client):
     assert third["slug"] == f"{first['slug']}-3"
 
 
+async def test_a_very_popular_name_never_runs_out_of_slugs(client):
+    headers = await auth_headers(client, _email("popular"))
+    name = f"Popular {uuid.uuid4().hex[:8]}"
+
+    slugs = [(await _create(client, headers, name=name))["slug"] for _ in range(14)]
+
+    assert len(set(slugs)) == 14
+    assert slugs[0].startswith("popular-")
+    assert slugs[1].endswith("-2") and slugs[9].endswith("-10")
+    # Past ten, numbering gives way to random suffixes.
+    assert not any(slug.endswith(("-11", "-12", "-13", "-14")) for slug in slugs[10:])
+
+
 async def test_slug_is_unique_across_different_owners(client):
     name = f"Shared Name {uuid.uuid4().hex[:8]}"
     alice = await auth_headers(client, _email("alice"))

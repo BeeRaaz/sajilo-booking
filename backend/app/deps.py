@@ -6,17 +6,18 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.exceptions import BusinessNotFoundError
+from app.core.exceptions import BusinessNotFoundError, ServiceNotFoundError
 from app.core.logging import logger
 from app.core.security import decode_token
 from app.db import get_session
-from app.models import Business, User
+from app.models import Business, Service, User
 from app.repositories import (
     BusinessRepository,
     RefreshTokenRepository,
+    ServiceRepository,
     UserRepository,
 )
-from app.services import AuthService, BusinessService
+from app.services import AuthService, BusinessService, CatalogService
 
 # auto_error=False so a missing header is reported by us as a 401 (below),
 # with the same response as every other authentication failure.
@@ -122,3 +123,30 @@ async def get_owned_business(
 
 
 OwnedBusiness = Annotated[Business, Depends(get_owned_business)]
+
+
+def get_service_repository(session: Annotated[AsyncSession, Depends(get_session)]):
+    return ServiceRepository(session)
+
+
+def get_catalog_service(
+    service_repository: Annotated[ServiceRepository, Depends(get_service_repository)],
+):
+    return CatalogService(service_repository)
+
+
+async def get_owned_service(
+    service_id: uuid.UUID,
+    business: OwnedBusiness,
+    catalog: Annotated[CatalogService, Depends(get_catalog_service)],
+) -> Service:
+    """The service in the URL, if it belongs to the (owned) business in the URL."""
+    try:
+        return await catalog.get_service(service_id, business.id)
+    except ServiceNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Service not found"
+        ) from None
+
+
+OwnedService = Annotated[Service, Depends(get_owned_service)]
