@@ -64,6 +64,8 @@ uv run alembic downgrade -1                                       # undo the las
 
 Always open the generated file in `alembic/versions/` and check it before applying it.
 
+One migration runs `CREATE EXTENSION btree_gist`, which the "no overlapping bookings" rule needs. The extension ships with Postgres, and on Postgres 13+ the database owner may create it. On a managed database, check that your provider allows it.
+
 ## Maintenance
 
 Expired refresh tokens pile up in the database. Delete them with:

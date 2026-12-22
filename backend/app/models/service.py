@@ -9,6 +9,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -19,6 +20,9 @@ from app.db import Base
 class Service(Base):
     __tablename__ = "services"
     __table_args__ = (
+        # Lets bookings reference (service_id, business_id) together, so a
+        # booking can never name a business other than its service's own.
+        UniqueConstraint("id", "business_id", name="uq_services_id_business_id"),
         CheckConstraint("duration > 0", name="ck_services_duration_positive"),
         CheckConstraint("price >= 0", name="ck_services_price_non_negative"),
     )
