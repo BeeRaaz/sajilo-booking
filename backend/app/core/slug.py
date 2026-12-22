@@ -1,4 +1,5 @@
 import re
+import secrets
 import unicodedata
 
 SLUG_MAX_LENGTH = 60
@@ -23,11 +24,19 @@ def slugify(text: str) -> str:
     return slug or FALLBACK_SLUG
 
 
-def with_suffix(slug: str, number: int) -> str:
-    """The slug for the Nth attempt: the plain slug first, then slug-2, slug-3..."""
-    if number <= 1:
+def with_suffix(slug: str, suffix: int | str) -> str:
+    """Make a slug unique: "salon" -> "salon-2", or "salon-a3f9c1" for a string.
+
+    The number 1 means "no suffix", so attempt 1 is the plain slug.
+    """
+    if suffix == 1:
         return slug
 
-    suffix = f"-{number}"
+    tail = f"-{suffix}"
     # Keep the whole thing within the maximum length.
-    return slug[: SLUG_MAX_LENGTH - len(suffix)].rstrip("-") + suffix
+    return slug[: SLUG_MAX_LENGTH - len(tail)].rstrip("-") + tail
+
+
+def random_suffix() -> str:
+    """A short random token, for names so popular that numbering gets long."""
+    return secrets.token_hex(3)

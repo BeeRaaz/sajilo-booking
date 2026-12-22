@@ -5,11 +5,14 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions import BusinessNotFoundError
 from app.core.logging import logger
-from app.core.slug import slugify, with_suffix
+from app.core.slug import random_suffix, slugify, with_suffix
 from app.models import Business
 from app.repositories import BusinessRepository
 
-MAX_SLUG_ATTEMPTS = 50
+# Try salon, salon-2 ... salon-10, then switch to random suffixes (salon-a3f9c1) so
+# a very popular name never needs a long run of lookups.
+SEQUENTIAL_SLUG_ATTEMPTS = 10
+MAX_SLUG_ATTEMPTS = 30
 
 
 class BusinessService:
@@ -22,7 +25,10 @@ class BusinessService:
         base_slug = slugify(name)
 
         for attempt in range(1, MAX_SLUG_ATTEMPTS + 1):
-            slug = with_suffix(base_slug, attempt)
+            slug = with_suffix(
+                base_slug,
+                attempt if attempt <= SEQUENTIAL_SLUG_ATTEMPTS else random_suffix(),
+            )
 
             # Fast path: skip slugs we can already see are taken.
             if await self.business_repository.slug_exists(slug):
@@ -51,6 +57,14 @@ class BusinessService:
 
     async def list_businesses(self, owner_id: uuid.UUID) -> list[Business]:
         return await self.business_repository.list_for_owner(owner_id)
+
+    async def get_public_business(self, slug: str) -> Business:
+        business = await self.business_repository.get_by_slug(slug)
+
+        if business is None:
+            raise BusinessNotFoundError
+
+        return business
 
     async def get_owned_business(
         self, business_id: uuid.UUID, owner_id: uuid.UUID
