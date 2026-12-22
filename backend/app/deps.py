@@ -6,12 +6,17 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.exceptions import BusinessNotFoundError
 from app.core.logging import logger
 from app.core.security import decode_token
 from app.db import get_session
-from app.models import User
-from app.repositories import RefreshTokenRepository, UserRepository
-from app.services import AuthService
+from app.models import Business, User
+from app.repositories import (
+    BusinessRepository,
+    RefreshTokenRepository,
+    UserRepository,
+)
+from app.services import AuthService, BusinessService
 
 # auto_error=False so a missing header is reported by us as a 401 (below),
 # with the same response as every other authentication failure.
@@ -83,3 +88,37 @@ async def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_business_repository(session: Annotated[AsyncSession, Depends(get_session)]):
+    return BusinessRepository(session)
+
+
+def get_business_service(
+    business_repository: Annotated[
+        BusinessRepository, Depends(get_business_repository)
+    ],
+):
+    return BusinessService(business_repository)
+
+
+async def get_owned_business(
+    business_id: uuid.UUID,
+    current_user: CurrentUser,
+    service: Annotated[BusinessService, Depends(get_business_service)],
+) -> Business:
+    """The business in the URL, but only if the logged-in user owns it.
+
+    Use it on every route under /businesses/{business_id}. A business that does
+    not exist, is deleted, or belongs to someone else all give the same 404, so
+    nobody can find out which IDs exist.
+    """
+    try:
+        return await service.get_owned_business(business_id, current_user.id)
+    except BusinessNotFoundError:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Business not found"
+        ) from None
+
+
+OwnedBusiness = Annotated[Business, Depends(get_owned_business)]
