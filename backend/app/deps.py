@@ -12,12 +12,18 @@ from app.core.security import decode_token
 from app.db import get_session
 from app.models import Business, Service, User
 from app.repositories import (
+    AvailabilityRepository,
     BusinessRepository,
     RefreshTokenRepository,
     ServiceRepository,
     UserRepository,
 )
-from app.services import AuthService, BusinessService, CatalogService
+from app.services import (
+    AuthService,
+    AvailabilityService,
+    BusinessService,
+    CatalogService,
+)
 
 # auto_error=False so a missing header is reported by us as a 401 (below),
 # with the same response as every other authentication failure.
@@ -150,3 +156,17 @@ async def get_owned_service(
 
 
 OwnedService = Annotated[Service, Depends(get_owned_service)]
+
+
+def get_availability_repository(
+    session: Annotated[AsyncSession, Depends(get_session)],
+):
+    return AvailabilityRepository(session)
+
+
+def get_availability_service(
+    availability_repository: Annotated[
+        AvailabilityRepository, Depends(get_availability_repository)
+    ],
+):
+    return AvailabilityService(availability_repository)

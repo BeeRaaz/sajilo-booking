@@ -19,3 +19,11 @@ class ServiceNotFoundError(Exception):
 
 class ServiceInUseError(Exception):
     """The service has bookings, so it cannot be deleted (only deactivated)."""
+
+
+class AvailabilityNotFoundError(Exception):
+    """The availability window does not exist in that business."""
+
+
+class AvailabilityOverlapError(Exception):
+    """The new window overlaps an existing one on the same weekday."""

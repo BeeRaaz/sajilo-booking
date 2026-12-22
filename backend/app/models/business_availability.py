@@ -2,7 +2,8 @@ import enum
 import uuid
 from datetime import time
 
-from sqlalchemy import CheckConstraint, ForeignKey, Time
+from sqlalchemy import CheckConstraint, ForeignKey, Time, literal_column
+from sqlalchemy.dialects.postgresql import ExcludeConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -23,6 +24,24 @@ class BusinessAvailability(Base):
     __table_args__ = (
         CheckConstraint(
             "end_time > start_time", name="ck_business_availability_end_after_start"
+        ),
+        # Windows of one business on one weekday may not overlap, even when two
+        # requests arrive at the same moment. Postgres has no "time of day"
+        # range type, so both times are placed on an arbitrary fixed date to
+        # compare them as ranges. Half-open [start, end): 09-12 and 12-14 touch
+        # but do not overlap. Needs btree_gist (created in the migration).
+        ExcludeConstraint(
+            ("business_id", "="),
+            ("day_of_week", "="),
+            (
+                literal_column(
+                    "tsrange(DATE '2000-01-01' + start_time, "
+                    "DATE '2000-01-01' + end_time, '[)')"
+                ),
+                "&&",
+            ),
+            name="ex_business_availability_no_overlap",
+            using="gist",
         ),
     )
 
