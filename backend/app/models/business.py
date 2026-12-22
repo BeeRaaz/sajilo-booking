@@ -38,6 +38,12 @@ class Business(Base):
         nullable=False,
         server_default="UTC",
     )
+    # Soft delete: a deleted business is hidden everywhere but its row (and slug)
+    # stays, so its services and bookings keep their history.
+    deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

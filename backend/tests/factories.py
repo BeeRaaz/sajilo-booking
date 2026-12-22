@@ -59,3 +59,25 @@ def make_booking(
 def at(day: int, hour: int, minute: int = 0) -> datetime.datetime:
     """A UTC moment in January 2030 (far in the future, so it never goes stale)."""
     return datetime.datetime(2030, 1, day, hour, minute, tzinfo=UTC)
+
+
+async def auth_headers(client, email: str) -> dict[str, str]:
+    """Sign up a user through the API, log in, and return the Authorization header."""
+    password = "factory-password@123"
+    signup = await client.post(
+        "/auth/signup",
+        json={
+            "first_name": "Test",
+            "last_name": "User",
+            "email": email,
+            "password": password,
+        },
+    )
+    assert signup.status_code == 201
+
+    login = await client.post(
+        "/auth/login", json={"email": email, "password": password}
+    )
+    assert login.status_code == 200
+
+    return {"Authorization": f"Bearer {login.json()['access_token']}"}
