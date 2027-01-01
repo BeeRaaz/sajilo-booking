@@ -32,14 +32,26 @@ export const fakeRedirect = (to: string): never => {
   throw new RedirectSignal(to);
 };
 
-/** What a call finished with: a redirect target, or the value it returned. */
+/** notFound() works by throwing too. */
+export class NotFoundSignal extends Error {
+  constructor() {
+    super("NEXT_NOT_FOUND");
+  }
+}
+
+export const fakeNotFound = (): never => {
+  throw new NotFoundSignal();
+};
+
+/** What a call finished with: a redirect, a not-found page, or a value. */
 export async function outcomeOf<T>(
   run: () => Promise<T>,
-): Promise<{ returned?: T; redirectedTo?: string }> {
+): Promise<{ returned?: T; redirectedTo?: string; notFound?: true }> {
   try {
     return { returned: await run() };
   } catch (error) {
     if (error instanceof RedirectSignal) return { redirectedTo: error.to };
+    if (error instanceof NotFoundSignal) return { notFound: true };
     throw error;
   }
 }
