@@ -36,6 +36,11 @@ services:
       context: ./frontend
     ports:
       - "3000:3000"
+    environment:
+      # The browser reaches the API on the published port; the Next.js server
+      # inside Docker reaches it by service name.
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      API_URL: http://backend:8000
     depends_on:
       - backend
     volumes:
