@@ -10,11 +10,18 @@ export async function generateMetadata({
   params,
 }: LayoutProps<"/dashboard/businesses/[businessId]">): Promise<Metadata> {
   const { businessId } = await params;
-  const business = await getBusiness(businessId);
 
-  return {
-    title: { default: business.name, template: `%s | ${business.name}` },
-  };
+  // A title is a nicety. If the business cannot be read (not found, not yours,
+  // logged out), the layout below decides what the visitor sees; this only
+  // makes sure that page still has a title.
+  try {
+    const business = await getBusiness(businessId);
+    return {
+      title: { default: business.name, template: `%s | ${business.name}` },
+    };
+  } catch {
+    return { title: { absolute: "Not found | Sajilo Booking" } };
+  }
 }
 
 export default async function BusinessLayout({

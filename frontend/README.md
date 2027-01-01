@@ -105,3 +105,20 @@ Clients book at `/b/<slug>`. No login is involved, and the address is the one sh
 - **The rate-limit message cannot say how long to wait yet.** The API sends `Retry-After`, but browsers hide it from scripts unless the backend lists it in `expose_headers` for its CORS settings. Until then the message says "try again later".
 - **Nothing personal goes in the address.** The confirmation is only shown in the page, so reloading it returns to the start. There is no email yet (Phase 10), so the page tells the client that the business will confirm.
 - **The page itself is fetched by the Next.js server**, so all page views count as one address for the API's public read limit (120 a minute). Fine for now; it belongs with forwarding real client addresses before going live (see Authentication above).
+
+## Errors, loading and not-found pages
+
+| Where | File | Shows |
+|---|---|---|
+| Any unknown address | `src/app/not-found.tsx` | "Page not found" (a real `404`) |
+| Dashboard | `src/app/dashboard/{error,loading,not-found}.tsx` | A calm error with **Try again**, a "Loading…" line under the header, and "Not found" for ids that do not exist or are not yours |
+| Booking page | `src/app/b/[slug]/{error,not-found}.tsx` | The same, for clients. No `loading.tsx` on purpose (see above) |
+| Everything else | `src/app/error.tsx` | Login, signup, and any failure of the dashboard's own layout |
+| The root layout itself | `src/app/global-error.tsx` | A last resort with its own `<html>` |
+
+### Good to know
+
+- **Use `retry`, not `reset`, in error pages.** In this version of Next.js, `retry()` fetches the page's data again; `reset()` only redraws what is already there, so after a failed request the same error comes straight back. The shared `ErrorView` component takes `retry`.
+- **Error pages never show technical details.** The real error stays in the server logs.
+- **Dashboard pages stream**, so a not-found there is still shown, but its HTTP status is `200` (with `noindex`). That is fine for private pages; it is why the public booking page avoids streaming.
+- Dashboard pages are marked `noindex`.

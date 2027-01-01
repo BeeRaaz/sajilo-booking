@@ -10,7 +10,10 @@ export async function generateMetadata({
   const { slug } = await params;
   const business = await getPublicBusiness(slug);
 
-  return { title: `Book ${business.name}` };
+  return {
+    title: `Book ${business.name}`,
+    description: `Book an appointment with ${business.name} online: choose a service, a day and a time.`,
+  };
 }
 
 export default async function PublicBusinessPage({
