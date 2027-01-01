@@ -31,3 +31,11 @@ class AvailabilityOverlapError(Exception):
 
 class InvalidSlotDateError(Exception):
     """The requested date is in the past or too far ahead to book."""
+
+
+class SlotNotOfferedError(Exception):
+    """The requested start time is not one the business offers (closed, off-grid)."""
+
+
+class SlotTakenError(Exception):
+    """The requested time was offered, but someone else has booked it."""

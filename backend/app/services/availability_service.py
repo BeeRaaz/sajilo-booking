@@ -1,8 +1,9 @@
 import datetime
 import uuid
 
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError
 
+from app.core.db_errors import lost_constraint_race
 from app.core.exceptions import AvailabilityNotFoundError, AvailabilityOverlapError
 from app.core.logging import logger
 from app.models import BusinessAvailability
@@ -32,12 +33,12 @@ class AvailabilityService:
 
         try:
             await self.availability_repository.commit()
-        except IntegrityError as e:
+        except DBAPIError as e:
             await self.availability_repository.rollback()
 
             # The database checks overlaps itself, so two simultaneous requests
             # cannot both succeed.
-            if "ex_business_availability_no_overlap" in str(e.orig):
+            if lost_constraint_race(e, "ex_business_availability_no_overlap"):
                 raise AvailabilityOverlapError from e
             raise
 

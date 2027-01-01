@@ -31,6 +31,31 @@ class SlotService:
         day: datetime.date,
         now: datetime.datetime | None = None,
     ) -> list[datetime.datetime]:
+        """Start times a client can book: open hours, minus existing bookings."""
+        return await self._slots_for_day(business, service, day, now, True)
+
+    async def get_possible_slots(
+        self,
+        business: Business,
+        service: Service,
+        day: datetime.date,
+        now: datetime.datetime | None = None,
+    ) -> list[datetime.datetime]:
+        """Start times the business offers at all, whether or not already taken.
+
+        A time missing from here is simply not bookable; a time that is here but
+        missing from get_free_slots has been taken by someone else.
+        """
+        return await self._slots_for_day(business, service, day, now, False)
+
+    async def _slots_for_day(
+        self,
+        business: Business,
+        service: Service,
+        day: datetime.date,
+        now: datetime.datetime | None,
+        respect_bookings: bool,
+    ) -> list[datetime.datetime]:
         now = now or datetime.datetime.now(UTC)
         tz = ZoneInfo(business.timezone)
 
@@ -49,13 +74,15 @@ class SlotService:
         if not windows:
             return []
 
-        day_start = datetime.datetime.combine(day, datetime.time.min, tzinfo=tz)
-        day_end = datetime.datetime.combine(
-            day + datetime.timedelta(days=1), datetime.time.min, tzinfo=tz
-        )
-        busy = await self.booking_repository.list_busy_periods(
-            business.id, day_start.astimezone(UTC), day_end.astimezone(UTC)
-        )
+        busy: list[tuple[datetime.datetime, datetime.datetime]] = []
+        if respect_bookings:
+            day_start = datetime.datetime.combine(day, datetime.time.min, tzinfo=tz)
+            day_end = datetime.datetime.combine(
+                day + datetime.timedelta(days=1), datetime.time.min, tzinfo=tz
+            )
+            busy = await self.booking_repository.list_busy_periods(
+                business.id, day_start.astimezone(UTC), day_end.astimezone(UTC)
+            )
 
         return generate_slots(
             windows=[(w.start_time, w.end_time) for w in windows],
