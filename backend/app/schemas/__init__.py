@@ -1,6 +1,6 @@
 from .auth import RefreshTokenRequest, TokenResponse, UserCreate, UserLogin, UserRead
 from .availability import AvailabilityCreate, AvailabilityRead
-from .booking import BookingCreate, BookingRead
+from .booking import BookingCreate, BookingPage, BookingRead, BookingStatusUpdate
 from .business import BusinessCreate, BusinessRead, BusinessUpdate
 from .service import (
     PublicBusinessRead,
@@ -15,7 +15,9 @@ __all__ = [
     "AvailabilityCreate",
     "AvailabilityRead",
     "BookingCreate",
+    "BookingPage",
     "BookingRead",
+    "BookingStatusUpdate",
     "BusinessCreate",
     "BusinessRead",
     "BusinessUpdate",

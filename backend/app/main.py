@@ -10,6 +10,7 @@ from app.db import get_session
 from app.routers import (
     auth_router,
     availability_router,
+    booking_router,
     business_router,
     public_router,
     service_router,
@@ -34,6 +35,7 @@ app.include_router(auth_router)
 app.include_router(business_router)
 app.include_router(service_router)
 app.include_router(availability_router)
+app.include_router(booking_router)
 app.include_router(public_router)
 
 
