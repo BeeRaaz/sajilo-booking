@@ -22,6 +22,7 @@ from app.repositories import (
 from app.services import (
     AuthService,
     AvailabilityService,
+    BookingService,
     BusinessService,
     CatalogService,
     SlotService,
@@ -185,3 +186,10 @@ def get_slot_service(
     booking_repository: Annotated[BookingRepository, Depends(get_booking_repository)],
 ):
     return SlotService(availability_repository, booking_repository)
+
+
+def get_booking_service(
+    booking_repository: Annotated[BookingRepository, Depends(get_booking_repository)],
+    slot_service: Annotated[SlotService, Depends(get_slot_service)],
+):
+    return BookingService(booking_repository, slot_service)

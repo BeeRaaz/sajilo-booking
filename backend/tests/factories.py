@@ -81,3 +81,51 @@ async def auth_headers(client, email: str) -> dict[str, str]:
     assert login.status_code == 200
 
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+
+def next_monday() -> datetime.date:
+    """A Monday at least a week away: inside the 60-day booking horizon."""
+    day = datetime.datetime.now(UTC).date() + datetime.timedelta(days=7)
+    return day + datetime.timedelta(days=(7 - day.weekday()) % 7)
+
+
+def utc_at(day: datetime.date, hour: int, minute: int = 0) -> datetime.datetime:
+    return datetime.datetime(day.year, day.month, day.day, hour, minute, tzinfo=UTC)
+
+
+async def make_shop(
+    client, *, timezone="UTC", duration=30, windows=(("monday", "09:00", "12:00"),)
+) -> dict:
+    """A business with one service and some opening windows, all through the API.
+
+    Returns the owner's auth headers plus the business id, slug and service id.
+    """
+    headers = await auth_headers(client, f"shop-{uuid.uuid4().hex[:8]}@example.com")
+    business = (
+        await client.post(
+            "/businesses",
+            json={"name": f"Shop {uuid.uuid4().hex[:8]}", "timezone": timezone},
+            headers=headers,
+        )
+    ).json()
+    service = (
+        await client.post(
+            f"/businesses/{business['id']}/services",
+            json={"name": "Cut", "duration": duration, "price": "10.00"},
+            headers=headers,
+        )
+    ).json()
+    for day, start, end in windows:
+        response = await client.post(
+            f"/businesses/{business['id']}/availability",
+            json={"day_of_week": day, "start_time": start, "end_time": end},
+            headers=headers,
+        )
+        assert response.status_code == 201
+
+    return {
+        "headers": headers,
+        "business_id": business["id"],
+        "slug": business["slug"],
+        "service_id": service["id"],
+    }
