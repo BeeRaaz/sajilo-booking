@@ -62,3 +62,41 @@ export type BusinessValues = z.input<typeof businessSchema>;
 export type ServiceValues = z.input<typeof serviceSchema>;
 export type ServiceEditValues = z.input<typeof serviceEditSchema>;
 export type ServiceEditParsed = z.output<typeof serviceEditSchema>;
+
+// --- opening hours -----------------------------------------------------------
+
+export const WEEKDAYS = [
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+  "sunday",
+] as const;
+
+export type Weekday = (typeof WEEKDAYS)[number];
+
+/** "09:30": the whole minutes a time field gives, 24-hour, no seconds. */
+const clockTime = (label: string) =>
+  z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, `${label} must be a time like 09:30`);
+
+/**
+ * One opening window. Times are local to the business, so there is no time
+ * zone here. A window cannot cross midnight: end it at 23:59 instead.
+ */
+export const availabilitySchema = z
+  .object({
+    day_of_week: z.enum(WEEKDAYS, "Choose a day"),
+    start_time: clockTime("Start time"),
+    end_time: clockTime("End time"),
+  })
+  // "HH:MM" strings sort the same way the times do.
+  .refine((window) => window.end_time > window.start_time, {
+    path: ["end_time"],
+    message: "End time must be after the start time",
+  });
+
+export type AvailabilityValues = z.input<typeof availabilitySchema>;

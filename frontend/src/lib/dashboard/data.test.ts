@@ -20,8 +20,14 @@ vi.mock("react", async (importOriginal) => ({
   cache: <T>(fn: T) => fn,
 }));
 
-const { listBusinesses, getBusiness, listServices, getService } =
-  await import("./data");
+const {
+  listBusinesses,
+  getBusiness,
+  listServices,
+  getService,
+  listAvailability,
+  listBookings,
+} = await import("./data");
 
 const TOKEN = validFor(600);
 const BIZ = "11111111-1111-4111-8111-111111111111";
@@ -41,6 +47,16 @@ const cases: Array<[string, string, () => Promise<unknown>]> = [
     "getService",
     `GET /businesses/${BIZ}/services/${SVC}`,
     () => getService(BIZ, SVC),
+  ],
+  [
+    "listAvailability",
+    `GET /businesses/${BIZ}/availability`,
+    () => listAvailability(BIZ),
+  ],
+  [
+    "listBookings",
+    `GET /businesses/${BIZ}/bookings`,
+    () => listBookings(BIZ, { page: 1 }),
   ],
 ];
 
@@ -130,4 +146,30 @@ describe("one business or service", () => {
       expect((await outcomeOf(run)).notFound).toBe(true);
     },
   );
+});
+
+describe("listBookings", () => {
+  const route = `GET /businesses/${BIZ}/bookings`;
+
+  it("asks for the first page with no filter by default", async () => {
+    const calls = fakeBackend({ [route]: { body: { items: [] } } });
+
+    await listBookings(BIZ, { page: 1 });
+
+    const query = new URLSearchParams(calls[0].search);
+    expect(query.get("limit")).toBe("20");
+    expect(query.get("offset")).toBe("0");
+    expect(query.has("status")).toBe(false);
+  });
+
+  it("turns a page number into an offset and passes the status filter on", async () => {
+    const calls = fakeBackend({ [route]: { body: { items: [] } } });
+
+    await listBookings(BIZ, { page: 3, status: "pending" });
+
+    const query = new URLSearchParams(calls[0].search);
+    expect(query.get("offset")).toBe("40");
+    expect(query.get("limit")).toBe("20");
+    expect(query.get("status")).toBe("pending");
+  });
 });

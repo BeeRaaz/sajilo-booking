@@ -5,6 +5,8 @@ import { cache } from "react";
 import { unwrap } from "@/lib/api/client";
 import { readAsUser } from "@/lib/auth/authed";
 
+import { PAGE_SIZE, type BookingsQuery } from "./bookings";
+
 // Each function is remembered for the rest of the request, so a layout and the
 // page under it can both ask without calling the API twice.
 
@@ -41,3 +43,30 @@ export const getService = cache((businessId: string, serviceId: string) =>
     ),
   ),
 );
+
+export const listAvailability = cache((businessId: string) =>
+  readAsUser((api) =>
+    unwrap(
+      api.GET("/businesses/{business_id}/availability", {
+        params: { path: { business_id: businessId } },
+      }),
+    ),
+  ),
+);
+
+/** One page of a business's bookings, soonest first. */
+export const listBookings = (businessId: string, query: BookingsQuery) =>
+  readAsUser((api) =>
+    unwrap(
+      api.GET("/businesses/{business_id}/bookings", {
+        params: {
+          path: { business_id: businessId },
+          query: {
+            status: query.status,
+            limit: PAGE_SIZE,
+            offset: (query.page - 1) * PAGE_SIZE,
+          },
+        },
+      }),
+    ),
+  );

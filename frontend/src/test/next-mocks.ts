@@ -67,6 +67,7 @@ export function fakeBackend(routes: Record<string, Reply>) {
   const calls: {
     method: string;
     path: string;
+    search: string;
     body: unknown;
     authorization: string | null;
   }[] = [];
@@ -81,6 +82,7 @@ export function fakeBackend(routes: Record<string, Reply>) {
       calls.push({
         method: input.method,
         path: url.pathname,
+        search: url.search,
         body: text ? JSON.parse(text) : undefined,
         authorization: input.headers.get("authorization"),
       });
