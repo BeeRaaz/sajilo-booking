@@ -13,7 +13,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["./src/test/setup.ts"],
     // Dates must come out the same on every machine. Los Angeles is behind
     // both UTC and the business zones the tests use, so a function that
     // wrongly uses the local zone gives a different answer from all of them.

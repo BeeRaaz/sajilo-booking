@@ -28,7 +28,7 @@ Docker Compose sets both for you.
 | `pnpm dev` | Development server. |
 | `pnpm build` / `pnpm start` | Production build and server. |
 | `pnpm lint` | ESLint. |
-| `pnpm test` | Unit tests (Vitest). |
+| `pnpm test` | Unit and component tests (Vitest). |
 | `pnpm gen:api` | Regenerate the API types from the running backend. |
 
 ## Talking to the API
@@ -122,3 +122,20 @@ Clients book at `/b/<slug>`. No login is involved, and the address is the one sh
 - **Error pages never show technical details.** The real error stays in the server logs.
 - **Dashboard pages stream**, so a not-found there is still shown, but its HTTP status is `200` (with `noindex`). That is fine for private pages; it is why the public booking page avoids streaming.
 - Dashboard pages are marked `noindex`.
+
+## Testing
+
+Two kinds of test, both run by `pnpm test` (and in CI):
+
+| Kind | Files | Runs in |
+|---|---|---|
+| Logic: schemas, dates, API wrappers, Server Actions | `*.test.ts` | Node |
+| Components: forms and the booking flow, with Testing Library | `*.test.tsx` | a simulated browser (jsdom) |
+
+### Good to know
+
+- **A component test opts in to the browser** with `// @vitest-environment jsdom` as its first line. Without it the file runs in Node and has no `document`.
+- **Server Actions and the API layer are replaced by fakes** in component tests (`vi.mock`), so a component is tested on what it shows and what it asks for, not on the backend. The real actions have their own tests next to them.
+- **Tests run in the `America/Los_Angeles` time zone** (set in `vitest.config.mts`), whatever the machine's. It is behind UTC and every business zone the tests use, so code that wrongly uses the local zone cannot pass by luck.
+- **Query by role and label**, not by class or test id (`getByRole("button", { name: "Book this time" })`). It is how a visitor or a screen reader finds things, so it also catches missing labels.
+- There is no end-to-end (browser) test in the repo yet.
