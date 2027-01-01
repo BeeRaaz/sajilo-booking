@@ -1,7 +1,7 @@
 import datetime
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Booking
@@ -65,3 +65,59 @@ class BookingRepository:
         )
 
         return [(starts_at, ends_at) for starts_at, ends_at in result.all()]
+
+    async def list_for_business(
+        self,
+        business_id: uuid.UUID,
+        *,
+        status: BookingStatus | None,
+        service_id: uuid.UUID | None,
+        starts_from: datetime.datetime | None,
+        starts_before: datetime.datetime | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[Booking], int]:
+        """One page of a business's bookings (soonest first) and the total count."""
+        conditions = [Booking.business_id == business_id]
+        if status is not None:
+            conditions.append(Booking.status == status)
+        if service_id is not None:
+            conditions.append(Booking.service_id == service_id)
+        if starts_from is not None:
+            conditions.append(Booking.starts_at >= starts_from)
+        if starts_before is not None:
+            conditions.append(Booking.starts_at < starts_before)
+
+        total = await self.session.scalar(
+            select(func.count()).select_from(Booking).where(*conditions)
+        )
+        result = await self.session.execute(
+            select(Booking)
+            .where(*conditions)
+            # id breaks ties so pages never repeat or skip a booking.
+            .order_by(Booking.starts_at, Booking.id)
+            .limit(limit)
+            .offset(offset)
+        )
+
+        return list(result.scalars().all()), total or 0
+
+    async def get_for_business(
+        self,
+        booking_id: uuid.UUID,
+        business_id: uuid.UUID,
+        *,
+        lock: bool = False,
+    ) -> Booking | None:
+        """The booking, only if it belongs to that business.
+
+        With lock=True the row stays locked until the transaction ends, so two
+        simultaneous status changes cannot both act on the same old status.
+        """
+        query = select(Booking).where(
+            Booking.id == booking_id, Booking.business_id == business_id
+        )
+        if lock:
+            query = query.with_for_update()
+
+        return (await self.session.execute(query)).scalar_one_or_none()

@@ -54,6 +54,12 @@ class BookingCreate(BaseModel):
     client_phone: Phone
 
 
+class BookingStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: BookingStatus
+
+
 class BookingRead(BaseModel):
     id: uuid.UUID
     service_id: uuid.UUID
@@ -67,3 +73,10 @@ class BookingRead(BaseModel):
     created_at: datetime.datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class BookingPage(BaseModel):
+    items: list[BookingRead]
+    total: int
+    limit: int
+    offset: int

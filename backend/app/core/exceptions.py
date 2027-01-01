@@ -39,3 +39,16 @@ class SlotNotOfferedError(Exception):
 
 class SlotTakenError(Exception):
     """The requested time was offered, but someone else has booked it."""
+
+
+class BookingNotFoundError(Exception):
+    """The booking does not exist in that business."""
+
+
+class InvalidStatusTransitionError(Exception):
+    """The booking cannot move from its current status to the requested one."""
+
+    def __init__(self, current: str, requested: str):
+        self.current = current
+        self.requested = requested
+        super().__init__(f"Cannot change a {current} booking to {requested}")
