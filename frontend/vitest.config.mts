@@ -14,5 +14,9 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // Dates must come out the same on every machine. Los Angeles is behind
+    // both UTC and the business zones the tests use, so a function that
+    // wrongly uses the local zone gives a different answer from all of them.
+    env: { TZ: "America/Los_Angeles" },
   },
 });
