@@ -9,7 +9,13 @@ import { attemptAsUser } from "@/lib/auth/authed";
 import { fieldErrorsFromZod } from "@/lib/auth/form-errors";
 import type { FormResult } from "@/lib/auth/schemas";
 
-import { businessSchema, serviceEditSchema, serviceSchema } from "./schemas";
+import { BOOKING_STATUSES } from "./bookings";
+import {
+  availabilitySchema,
+  businessSchema,
+  serviceEditSchema,
+  serviceSchema,
+} from "./schemas";
 
 // As with login: everything a browser sends to a Server Action is untrusted,
 // so it is checked here again, whatever the form checked.
@@ -167,4 +173,82 @@ export async function deleteServiceAction(
 
   refreshDashboard();
   redirect(`/dashboard/businesses/${businessId}/services`);
+}
+
+// --- opening hours -----------------------------------------------------------
+
+export async function createAvailabilityAction(
+  businessId: string,
+  values: unknown,
+): Promise<FormResult | SavedResult> {
+  if (!isId(businessId)) return NOT_FOUND;
+
+  const parsed = availabilitySchema.safeParse(values);
+  if (!parsed.success) {
+    return { ok: false, fieldErrors: fieldErrorsFromZod(parsed.error) };
+  }
+
+  const result = await attemptAsUser((api) =>
+    unwrap(
+      api.POST("/businesses/{business_id}/availability", {
+        params: { path: { business_id: businessId } },
+        body: parsed.data,
+      }),
+    ),
+  );
+  if (!result.ok) return result;
+
+  refreshDashboard();
+  return { ok: true };
+}
+
+export async function deleteAvailabilityAction(
+  businessId: string,
+  availabilityId: string,
+): Promise<FormResult | SavedResult> {
+  if (!isId(businessId) || !isId(availabilityId)) return NOT_FOUND;
+
+  const result = await attemptAsUser((api) =>
+    unwrap(
+      api.DELETE("/businesses/{business_id}/availability/{availability_id}", {
+        params: {
+          path: { business_id: businessId, availability_id: availabilityId },
+        },
+      }),
+    ),
+  );
+  if (!result.ok) return result;
+
+  refreshDashboard();
+  return { ok: true };
+}
+
+// --- bookings ----------------------------------------------------------------
+
+export async function changeBookingStatusAction(
+  businessId: string,
+  bookingId: string,
+  status: unknown,
+): Promise<FormResult | SavedResult> {
+  if (!isId(businessId) || !isId(bookingId)) return NOT_FOUND;
+
+  const parsed = z.enum(BOOKING_STATUSES).safeParse(status);
+  if (!parsed.success) {
+    return { ok: false, message: "That is not a booking status." };
+  }
+
+  // Whether the change is allowed is the API's call (it answers 409), so a
+  // booking that changed in the meantime is reported, never overwritten.
+  const result = await attemptAsUser((api) =>
+    unwrap(
+      api.PATCH("/businesses/{business_id}/bookings/{booking_id}/status", {
+        params: { path: { business_id: businessId, booking_id: bookingId } },
+        body: { status: parsed.data },
+      }),
+    ),
+  );
+  if (!result.ok) return result;
+
+  refreshDashboard();
+  return { ok: true };
 }

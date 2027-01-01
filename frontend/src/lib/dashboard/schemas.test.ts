@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { businessSchema, serviceEditSchema, serviceSchema } from "./schemas";
+import {
+  availabilitySchema,
+  businessSchema,
+  serviceEditSchema,
+  serviceSchema,
+  WEEKDAYS,
+} from "./schemas";
 
 /** The message a form would show for each field: the first one reported. */
 const errorsOf = (result: {
@@ -263,4 +269,91 @@ describe("serviceEditSchema", () => {
       );
     },
   );
+});
+
+describe("availabilitySchema", () => {
+  const good = {
+    day_of_week: "monday",
+    start_time: "09:00",
+    end_time: "17:00",
+  };
+  const parse = (over: Record<string, unknown> = {}) =>
+    availabilitySchema.safeParse({ ...good, ...over });
+
+  it("accepts a normal window", () => {
+    expect(parse()).toMatchObject({ success: true, data: good });
+  });
+
+  it.each(WEEKDAYS)("accepts %s", (day) => {
+    expect(parse({ day_of_week: day }).success).toBe(true);
+  });
+
+  it.each([["Monday"], ["mon"], [""], [1], [null], [undefined]])(
+    "refuses %j as a day",
+    (day) => {
+      expect(errorsOf(parse({ day_of_week: day }))).toHaveProperty(
+        "day_of_week",
+      );
+    },
+  );
+
+  it.each([["00:01"], ["09:05"], ["12:30"], ["23:59"]])(
+    "accepts %s as a time",
+    (time) => {
+      expect(parse({ start_time: "00:00", end_time: time }).success).toBe(true);
+      expect(parse({ start_time: time, end_time: "23:59" }).success).toBe(
+        time !== "23:59",
+      );
+    },
+  );
+
+  it.each([
+    ["9:00"],
+    ["24:00"],
+    ["12:60"],
+    ["09:00:00"],
+    ["09.00"],
+    ["9am"],
+    [" 09:00"],
+    [""],
+    ["aa:bb"],
+  ])("refuses %j as a time", (time) => {
+    expect(errorsOf(parse({ start_time: time }))).toHaveProperty("start_time");
+    expect(errorsOf(parse({ end_time: time }))).toHaveProperty("end_time");
+  });
+
+  it("says which field is wrong in words", () => {
+    expect(errorsOf(parse({ start_time: "" }))).toEqual({
+      start_time: "Start time must be a time like 09:30",
+    });
+    expect(errorsOf(parse({ end_time: "x" }))).toEqual({
+      end_time: "End time must be a time like 09:30",
+    });
+  });
+
+  it.each([
+    ["17:00", "09:00"],
+    ["09:00", "09:00"],
+    ["09:01", "09:00"],
+    ["23:59", "00:00"],
+  ])("refuses a window from %s to %s", (start, end) => {
+    expect(errorsOf(parse({ start_time: start, end_time: end }))).toEqual({
+      end_time: "End time must be after the start time",
+    });
+  });
+
+  it("accepts the shortest and the longest windows", () => {
+    expect(parse({ start_time: "09:00", end_time: "09:01" }).success).toBe(
+      true,
+    );
+    expect(parse({ start_time: "00:00", end_time: "23:59" }).success).toBe(
+      true,
+    );
+  });
+
+  it("keeps nothing it was not asked for", () => {
+    const result = parse({ id: "x", business_id: "y" });
+
+    expect(result.success && result.data).toEqual(good);
+  });
 });

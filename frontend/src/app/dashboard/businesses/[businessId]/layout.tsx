@@ -43,6 +43,8 @@ export default async function BusinessLayout({
         tabs={[
           { href: base, label: "Details" },
           { href: `${base}/services`, label: "Services" },
+          { href: `${base}/hours`, label: "Hours" },
+          { href: `${base}/bookings`, label: "Bookings" },
         ]}
       />
 
