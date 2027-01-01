@@ -87,3 +87,21 @@ The backend rotates refresh tokens and treats a reused one as theft, ending ever
 - **Rate limits see the Next.js server.** Login, signup and refresh are called from the Next.js server, so the API's per-address rate limits count them all as one address. In development that is fine. Before going live, decide how real client addresses reach the API (forward `X-Forwarded-For` and set `TRUSTED_PROXY_COUNT` in the backend). Until then, 10 failed logins a minute from anyone locks login for everyone.
 - **`Secure` cookies** are used in production builds (`NODE_ENV=production`). Browsers accept them on `http://localhost`, but not on other plain-http addresses.
 - **`/session-expired`** is a route that clears cookies and shows the login page. It exists because a page cannot clear cookies while rendering, and sending a visitor with a revoked token straight to `/login` would bounce them back.
+
+## The public booking page
+
+Clients book at `/b/<slug>`. No login is involved, and the address is the one shown under each business's name in the dashboard.
+
+| Piece | Where | What it does |
+|---|---|---|
+| Page | `src/app/b/[slug]/page.tsx` | Fetches the business and its active services on the server. An unknown slug is a real `404` (no `loading.tsx` here on purpose: streaming a loading state would send `200` before the lookup finished, a "soft 404"). |
+| Booking widget | `src/components/booking/booking-flow.tsx` | Service, day, time, details, then a confirmation shown in place. Choosing an earlier step again clears what depended on it. |
+| API calls | `src/lib/booking/api.ts` | Slots and the booking itself, called **from the browser** with `browserApi()`. |
+| Dates | `src/lib/booking/dates.ts` | "Today" and the 60-day limit are worked out on the **business's** calendar, not the visitor's. |
+
+### Good to know
+
+- **Browser calls need CORS.** Because the widget calls the API directly, the backend must list the site's address in `CORS_ORIGINS` (for development, `["http://localhost:3000"]`). Without it, the page loads but the times never do. Calling directly also means each client has their own address for the API's rate limits.
+- **The rate-limit message cannot say how long to wait yet.** The API sends `Retry-After`, but browsers hide it from scripts unless the backend lists it in `expose_headers` for its CORS settings. Until then the message says "try again later".
+- **Nothing personal goes in the address.** The confirmation is only shown in the page, so reloading it returns to the start. There is no email yet (Phase 10), so the page tells the client that the business will confirm.
+- **The page itself is fetched by the Next.js server**, so all page views count as one address for the API's public read limit (120 a minute). Fine for now; it belongs with forwarding real client addresses before going live (see Authentication above).
