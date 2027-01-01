@@ -53,3 +53,37 @@ const shop = await unwrap(
 ### Why two clients
 
 The design, which the login pages will implement: owner features (anything behind a login) run on the Next.js server, so the access token can live in an `httpOnly` cookie that browser JavaScript can never read. Only the public booking flow calls the API straight from the browser. That also gives each visitor their own address for the API's rate limits.
+
+## Authentication
+
+Logging in stores two tokens in `httpOnly` cookies (`sb_access`, `sb_refresh`). Browser JavaScript can never read them, so a script injected into a page cannot steal a login. They are set and read only on the Next.js server, and each cookie lives exactly as long as its token.
+
+| Piece | Where | What it does |
+|---|---|---|
+| Server Actions | `src/lib/auth/actions.ts` | `loginAction`, `signupAction`, `logoutAction`. They re-check all input (the browser is not trusted), call the API, and set or clear the cookies. |
+| Proxy | `src/proxy.ts` | Refreshes an expired access token using the refresh token, and redirects: logged-out visitors away from `/dashboard`, logged-in ones away from `/login` and `/signup`. It only looks at cookies, so it is a convenience, **not** the security check. |
+| Login check | `src/lib/auth/dal.ts` | `requireUser()` asks the API who the visitor is. **This is the real check.** |
+| Forms | `src/components/auth/` | `react-hook-form` with a `zod` schema (`src/lib/auth/schemas.ts`, the same rules as the backend). |
+
+### Protecting a page
+
+Call `requireUser()` at the top of every page or layout that needs a logged-in visitor, and read data with the token from `readTokens()`. Do not rely on the proxy alone: layouts do not run again when moving between pages, and the proxy cannot tell whether a token has been revoked.
+
+```tsx
+export default async function Page() {
+  const user = await requireUser(); // redirects to /login when logged out
+  // ...
+}
+```
+
+New owner pages go under `/dashboard`, which the proxy already covers. To protect another path, add it to `config.matcher` in `src/proxy.ts`.
+
+### Refresh tokens are single-use
+
+The backend rotates refresh tokens and treats a reused one as theft, ending every session of that user. A page view often makes several requests at once, all carrying the same cookie, so `src/lib/auth/refresh.ts` makes overlapping requests share **one** refresh call, and answers late ones (whose browser has not yet received the new cookie) for 30 seconds from memory. The trade-off is documented in that file.
+
+### Good to know
+
+- **Rate limits see the Next.js server.** Login, signup and refresh are called from the Next.js server, so the API's per-address rate limits count them all as one address. In development that is fine. Before going live, decide how real client addresses reach the API (forward `X-Forwarded-For` and set `TRUSTED_PROXY_COUNT` in the backend). Until then, 10 failed logins a minute from anyone locks login for everyone.
+- **`Secure` cookies** are used in production builds (`NODE_ENV=production`). Browsers accept them on `http://localhost`, but not on other plain-http addresses.
+- **`/session-expired`** is a route that clears cookies and shows the login page. It exists because a page cannot clear cookies while rendering, and sending a visitor with a revoked token straight to `/login` would bounce them back.
