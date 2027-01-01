@@ -1,6 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { primaryButton } from "@/components/ui/styles";
+
+export const metadata: Metadata = {
+  title: { absolute: "Not found | Sajilo Booking" },
+};
 
 export default function DashboardNotFound() {
   return (
