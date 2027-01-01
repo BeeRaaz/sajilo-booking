@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.exceptions import InvalidCredentialsError, InvalidTokenError
+from app.core.rate_limit import LOGIN, REFRESH, SIGNUP, rate_limit
 from app.deps import CurrentUser, get_auth_service
 from app.models import User
 from app.schemas import (
@@ -21,7 +22,10 @@ auth_router = APIRouter(
 
 
 @auth_router.post(
-    "/signup", response_model=UserRead, status_code=status.HTTP_201_CREATED
+    "/signup",
+    response_model=UserRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit(SIGNUP))],
 )
 async def signup(
     payload: UserCreate,
@@ -40,7 +44,10 @@ async def signup(
 
 
 @auth_router.post(
-    "/login", response_model=TokenResponse, status_code=status.HTTP_200_OK
+    "/login",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(rate_limit(LOGIN))],
 )
 async def login(
     payload: UserLogin,
@@ -64,7 +71,10 @@ async def login(
 
 
 @auth_router.post(
-    "/refresh", response_model=TokenResponse, status_code=status.HTTP_200_OK
+    "/refresh",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(rate_limit(REFRESH))],
 )
 async def refresh(
     payload: RefreshTokenRequest,

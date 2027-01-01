@@ -11,6 +11,7 @@ from app.core.exceptions import (
     SlotNotOfferedError,
     SlotTakenError,
 )
+from app.core.rate_limit import PUBLIC_BOOKING, PUBLIC_READ, rate_limit
 from app.deps import (
     get_booking_service,
     get_business_service,
@@ -34,7 +35,11 @@ public_router = APIRouter(
 )
 
 
-@public_router.get("/businesses/{slug}", response_model=PublicBusinessRead)
+@public_router.get(
+    "/businesses/{slug}",
+    response_model=PublicBusinessRead,
+    dependencies=[Depends(rate_limit(PUBLIC_READ))],
+)
 async def get_public_business(
     slug: str,
     businesses: Annotated[BusinessService, Depends(get_business_service)],
@@ -60,7 +65,11 @@ async def get_public_business(
     )
 
 
-@public_router.get("/businesses/{slug}/slots", response_model=SlotsRead)
+@public_router.get(
+    "/businesses/{slug}/slots",
+    response_model=SlotsRead,
+    dependencies=[Depends(rate_limit(PUBLIC_READ))],
+)
 async def get_free_slots(
     slug: str,
     service_id: uuid.UUID,
@@ -110,6 +119,7 @@ async def get_free_slots(
     "/businesses/{slug}/bookings",
     response_model=BookingRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit(PUBLIC_BOOKING))],
 )
 async def create_booking(
     slug: str,
