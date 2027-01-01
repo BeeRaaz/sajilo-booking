@@ -10,6 +10,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
 from alembic import command
+from app.core.rate_limit import limiter
 from app.db import SessionLocal, engine
 from app.main import app
 
@@ -36,6 +37,26 @@ async def setup_test_database():
     await asyncio.to_thread(_upgrade_to_head)
     yield
     await _reset_schema()
+
+
+@pytest.fixture(autouse=True)
+def rate_limiting_off_by_default():
+    """Most tests sign up and log in dozens of times from one address.
+
+    The tests in test_rate_limit.py switch it back on with the `limits_on` fixture.
+    """
+    limiter.enabled = False
+    limiter.reset()
+    yield
+    limiter.enabled = False
+    limiter.reset()
+
+
+@pytest.fixture
+def limits_on():
+    limiter.enabled = True
+    limiter.reset()
+    yield limiter
 
 
 @pytest.fixture

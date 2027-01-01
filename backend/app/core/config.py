@@ -2,7 +2,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]  # app/core/config.py -> backend/
@@ -27,6 +27,13 @@ class Settings(BaseSettings):
 
     # CORS Settings
     CORS_ORIGINS: list[str] = []
+
+    # Rate limiting. TRUSTED_PROXY_COUNT is how many reverse proxies (load
+    # balancer, nginx...) sit in front of the app and add to X-Forwarded-For.
+    # Leave it at 0 when clients connect directly, or anyone could fake their
+    # address with that header.
+    RATE_LIMIT_ENABLED: bool = True
+    TRUSTED_PROXY_COUNT: int = Field(default=0, ge=0)
 
     model_config = SettingsConfigDict(
         env_file=_env_file,
